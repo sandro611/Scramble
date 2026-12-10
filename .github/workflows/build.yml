@@ -1,0 +1,55 @@
+name: Build (Windows x64)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    name: Windows x64 VST3 / Standalone
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Locate artifacts
+        id: find
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $vst3 = Get-ChildItem -Path build -Recurse -Filter "SliceScrambler.vst3" -Directory | Select-Object -First 1
+          if ($vst3) {
+            Copy-Item -Path $vst3.FullName -Destination dist -Recurse -Force
+          } else {
+            Write-Error "SliceScrambler.vst3 was not produced by the build."
+          }
+          $exe = Get-ChildItem -Path build -Recurse -Filter "SliceScrambler.exe" | Select-Object -First 1
+          if ($exe) {
+            $target = Join-Path "dist" "SliceScrambler.exe"
+            if ($vst3 -and $exe.FullName.StartsWith($vst3.FullName)) {
+              New-Item -ItemType Directory -Force -Path "dist\SliceScrambler.vst3\Contents\x86_64-win" | Out-Null
+              Copy-Item $exe.FullName -Destination "dist\SliceScrambler.vst3\Contents\x86_64-win\SliceScrambler.exe" -Force
+            } else {
+              Copy-Item $exe.FullName -Destination $target -Force
+            }
+          } else {
+            Write-Error "SliceScrambler.exe was not produced by the build."
+          }
+          Get-ChildItem -Recurse dist | Select-Object FullName
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SliceScrambler-Windows-x64
+          path: dist/**
+          if-no-files-found: error
