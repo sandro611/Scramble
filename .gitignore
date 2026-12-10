@@ -1,0 +1,32 @@
+# Build output
+build/
+Builds/
+out/
+cmake-build-*/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.exp
+*.pdb
+*.ilk
+
+# JUCE / IDE
+JuceLibraryCode/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.sln
+*.vcxproj
+*.vcxproj.filters
+CMakeUserPresets.json
+compile_commands.json
+
+# OS cruft
+.DS_Store
+Thumbs.db
+desktop.ini
